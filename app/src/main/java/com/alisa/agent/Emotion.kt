@@ -16,10 +16,11 @@ enum class Emotion(val asset: String) {
     SHY("shy.jpg");
 
     /** Файл кадра с закрытыми глазами (если есть) — для зацикленного моргания. */
-    val blinkAsset: String? = when (this) {
-        JOY -> "smile_closed.jpg"
-        else -> null
-    }
+    val blinkAsset: String?
+        get() = when (this) {
+            JOY -> "smile_closed.jpg"
+            else -> null
+        }
 }
 
 /** События агента, которые порождают эмоции. */

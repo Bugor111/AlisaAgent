@@ -2,29 +2,40 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="24dp">
+    android:background="#0B0E14"
+    android:orientation="vertical">
 
-    <com.alisa.agent.FaceView
-        android:id="@+id/face"
-        android:layout_width="320dp"
-        android:layout_height="320dp"
-        android:layout_gravity="center"/>
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <com.alisa.agent.FaceView
+            android:id="@+id/face"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <VideoView
+            android:id="@+id/faceVideo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/status"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:padding="12dp"
         android:textColor="#EEEEEE"
-        android:textSize="16sp"
-        android:text="Агент готов"/>
+        android:textSize="18sp" />
 
     <Button
         android:id="@+id/btnTrash"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="Очистить Корзину Диска"/>
+        android:layout_margin="16dp"
+        android:text="ОЧИСТИТЬ КОРЗИНУ ДИСКА" />
 </LinearLayout>

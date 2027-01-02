@@ -23,6 +23,13 @@
             android:layout_height="match_parent"
             android:scaleType="fitCenter"
             android:visibility="invisible" />
+
+        <VideoView
+            android:id="@+id/faceVideo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone" />
     </FrameLayout>
 
     <TextView
@@ -51,8 +58,16 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="8dp">
+
+        <ImageButton
+            android:id="@+id/micBtn"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@android:drawable/ic_btn_speak_now"
+            android:contentDescription="Голосовой ввод" />
 
         <EditText
             android:id="@+id/input"

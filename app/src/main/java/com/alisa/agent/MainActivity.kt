@@ -1,14 +1,13 @@
 package com.alisa.agent
-import android.provider.Settings
 
 import android.Manifest
 import android.animation.ObjectAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
-import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
@@ -58,8 +57,7 @@ class MainActivity : AppCompatActivity() {
         "Когда будешь готов — заведём мне новый мозг"
     )
 
-    // Разрешение на микрофон: после ответа системы запускаем слушание
-        // Разрешение на микрофон: если система молча отказывает — ведём в настройки
+    // Разрешение на микрофон: если система молча отказывает — ведём в настройки
     private val micPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
@@ -77,6 +75,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+
+    // Результат распознавания: первый вариант считаем услышанным
+    private val voiceLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val heard = result.data
+                    ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                    ?.firstOrNull()
+                if (!heard.isNullOrBlank()) {
+                    input.setText(heard)
+                    addLine("Ты (голос)", heard)
+                    demoAnswer(heard)
+                } else {
+                    status.text = "Не расслышала. Попробуй ещё раз"
+                }
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -227,7 +243,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-        private fun showFrame(name: String, fadeMs: Long): Boolean = try {
+    private fun showFrame(name: String, fadeMs: Long): Boolean = try {
         val bmp = assets.open(name).use { BitmapFactory.decodeStream(it) }
         val from = currentFace
         val to = if (from === faceA) faceB else faceA

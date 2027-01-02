@@ -227,7 +227,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showFrame(name: String, fadeMs: Long): Boolean = try {
+        private fun showFrame(name: String, fadeMs: Long): Boolean = try {
         val bmp = assets.open(name).use { BitmapFactory.decodeStream(it) }
         val from = currentFace
         val to = if (from === faceA) faceB else faceA
@@ -244,7 +244,10 @@ class MainActivity : AppCompatActivity() {
 
         currentFace = to
         true
-    } catch (e: Exception) { false }
+    } catch (e: Exception) {
+        status.text = "Не нашла файл $name — проверь папку assets"
+        false
+    }
 
     private fun startTalkAnim() {
         talkAnim?.cancel()

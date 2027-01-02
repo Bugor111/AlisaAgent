@@ -7,6 +7,7 @@ import android.speech.tts.TextToSpeech
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -16,7 +17,11 @@ import kotlin.random.Random
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var faceImage: ImageView
+    private lateinit var faceBox: FrameLayout
+    private lateinit var faceA: ImageView
+    private lateinit var faceB: ImageView
+    private var currentFace: ImageView? = null
+
     private lateinit var status: TextView
     private lateinit var chatLog: TextView
     private lateinit var input: EditText
@@ -43,7 +48,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        faceImage = findViewById(R.id.faceImage)
+        faceBox = findViewById(R.id.faceBox)
+        faceA = findViewById(R.id.faceA)
+        faceB = findViewById(R.id.faceB)
         status = findViewById(R.id.status)
         chatLog = findViewById(R.id.chatLog)
         input = findViewById(R.id.input)
@@ -82,12 +89,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun demoAnswer(question: String) {
         status.text = "Думаю..."
-        showFrameNow("thinking.jpg")
+        showFrame("thinking.jpg", fadeMs = 280)
         scope.launch {
             delay(1800 + (question.length % 3) * 400L)
             val reply = demoReplies[replyIndex % demoReplies.size]
             replyIndex++
-            showFrameNow("idea.jpg") // «эврика!»
+            showFrame("idea.jpg", fadeMs = 250) // «эврика!»
             addLine("Алиса", reply)
             status.text = "Отвечаю..."
             delay(1200)
@@ -103,18 +110,18 @@ class MainActivity : AppCompatActivity() {
 
     // ===== Лицо =====
 
-    // Покой: idle.jpg + моргание blink.jpg + лёгкое «дыхание» масштабом
+    // Покой: idle + моргание + дыхание. Всё с плавными переходами.
     private fun goIdle() {
         talkAnim?.cancel()
         blinkAnim?.cancel()
-        if (!showFrameNow("idle.jpg")) return
+        if (!showFrame("idle.jpg", fadeMs = 260)) return
         startBreathing()
         blinkAnim = scope.launch {
             while (isActive) {
-                delay(Random.nextLong(2500, 5000))
-                if (showFrameNow("blink.jpg")) {
-                    delay(150)
-                    showFrameNow("idle.jpg")
+                delay(Random.nextLong(2800, 5200))
+                if (showFrame("blink.jpg", fadeMs = 60)) {
+                    delay(130)
+                    showFrame("idle.jpg", fadeMs = 60)
                 }
             }
         }
@@ -122,27 +129,41 @@ class MainActivity : AppCompatActivity() {
 
     private fun startBreathing() {
         breathing?.cancel()
-        breathing = ObjectAnimator.ofFloat(faceImage, View.SCALE_X, 1f, 1.02f).apply {
-            duration = 1800
+        breathing = ObjectAnimator.ofFloat(faceBox, View.SCALE_X, 1f, 1.015f).apply {
+            duration = 2200
             repeatCount = ObjectAnimator.INFINITE
             repeatMode = ObjectAnimator.REVERSE
             start()
         }
-        ObjectAnimator.ofFloat(faceImage, View.SCALE_Y, 1f, 1.02f).apply {
-            duration = 1800
+        ObjectAnimator.ofFloat(faceBox, View.SCALE_Y, 1f, 1.015f).apply {
+            duration = 2200
             repeatCount = ObjectAnimator.INFINITE
             repeatMode = ObjectAnimator.REVERSE
             start()
         }
     }
 
-    private fun showFrameNow(name: String): Boolean = try {
+    // Показ кадра с кроссфейдом: старый растворяется, новый проступает
+    private fun showFrame(name: String, fadeMs: Long): Boolean = try {
         val bmp = assets.open(name).use { BitmapFactory.decodeStream(it) }
-        faceImage.setImageBitmap(bmp)
-        faceImage.visibility = View.VISIBLE
+        val from = currentFace
+        val to = if (from === faceA) faceB else faceA
+
+        to.animate().cancel()
+        from?.animate()?.cancel()
+
+        to.setImageBitmap(bmp)
+        to.alpha = 0f
+        to.visibility = View.VISIBLE
+        to.animate().alpha(1f).setDuration(fadeMs).start()
+        from?.animate()?.alpha(0f)?.setDuration(fadeMs)
+            ?.withEndAction { from?.visibility = View.INVISIBLE }?.start()
+
+        currentFace = to
         true
     } catch (e: Exception) { false }
 
+    // Речь: перекрытие кадров рта со сквозным затуханием — рот «течёт», а не щёлкает
     private fun startTalkAnim() {
         talkAnim?.cancel()
         breathing?.cancel()
@@ -150,8 +171,8 @@ class MainActivity : AppCompatActivity() {
             val frames = listOf("mouth_half.jpg", "mouth_open.jpg", "mouth_half.jpg")
             var i = 0
             while (isActive) {
-                showFrameNow(frames[i % frames.size])
-                delay(130)
+                showFrame(frames[i % frames.size], fadeMs = 120)
+                delay(140)
                 i++
             }
         }

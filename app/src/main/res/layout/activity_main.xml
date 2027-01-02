@@ -10,16 +10,18 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <com.alisa.agent.FaceView
-            android:id="@+id/face"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
         <VideoView
             android:id="@+id/faceVideo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/faceImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
             android:visibility="gone" />
     </FrameLayout>
 
@@ -28,14 +30,43 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:padding="12dp"
+        android:padding="8dp"
         android:textColor="#EEEEEE"
-        android:textSize="18sp" />
+        android:textSize="16sp" />
 
-    <Button
-        android:id="@+id/btnTrash"
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/chatLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#DDDDDD"
+            android:textSize="15sp" />
+    </ScrollView>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        android:text="ОЧИСТИТЬ КОРЗИНУ ДИСКА" />
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <EditText
+            android:id="@+id/input"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="Спроси меня..."
+            android:textColor="#FFFFFF"
+            android:textColorHint="#888888" />
+
+        <Button
+            android:id="@+id/sendBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Отправить" />
+    </LinearLayout>
 </LinearLayout>

@@ -1,5 +1,6 @@
 package com.alisa.agent
 
+import android.animation.ObjectAnimator
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -8,15 +9,13 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.VideoView
 import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.*
-import java.io.File
 import java.util.Locale
+import kotlin.random.Random
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var video: VideoView
     private lateinit var faceImage: ImageView
     private lateinit var status: TextView
     private lateinit var chatLog: TextView
@@ -24,8 +23,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sendBtn: Button
 
     private val scope = CoroutineScope(Dispatchers.Main + Job())
-    private var backToIdle: Job? = null
     private var talkAnim: Job? = null
+    private var blinkAnim: Job? = null
+    private var breathing: ObjectAnimator? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var replyIndex = 0
@@ -43,7 +43,6 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        video = findViewById(R.id.faceVideo)
         faceImage = findViewById(R.id.faceImage)
         status = findViewById(R.id.status)
         chatLog = findViewById(R.id.chatLog)
@@ -62,7 +61,7 @@ class MainActivity : AppCompatActivity() {
             override fun onError(utteranceId: String?) { scope.launch { goIdle() } }
         })
 
-        startIdleVideo()
+        goIdle()
         addLine("Алиса", "Привет! Я готова помочь")
         status.text = "Спокойна и жду вопроса"
 
@@ -79,16 +78,16 @@ class MainActivity : AppCompatActivity() {
         chatLog.append("\n\n$who: $text")
     }
 
-    // ===== Демо-разговор: думать -> эврика -> говорить =====
+    // ===== Демо-разговор: думаю -> эврика -> говорю =====
 
     private fun demoAnswer(question: String) {
         status.text = "Думаю..."
-        showImage("thinking.jpg", holdMs = 0) // думаем, пока не найдено решение
+        showFrameNow("thinking.jpg")
         scope.launch {
-            delay(1800 + (question.length % 3) * 400L) // чуть разная «думательность»
+            delay(1800 + (question.length % 3) * 400L)
             val reply = demoReplies[replyIndex % demoReplies.size]
             replyIndex++
-            showImage("idea.jpg", holdMs = 0)      // «эврика!»
+            showFrameNow("idea.jpg") // «эврика!»
             addLine("Алиса", reply)
             status.text = "Отвечаю..."
             delay(1200)
@@ -104,53 +103,49 @@ class MainActivity : AppCompatActivity() {
 
     // ===== Лицо =====
 
-    private fun startIdleVideo() {
+    // Покой: idle.jpg + моргание blink.jpg + лёгкое «дыхание» масштабом
+    private fun goIdle() {
         talkAnim?.cancel()
-        backToIdle?.cancel()
-        val f = File(cacheDir, "idle.mp4")
-        val ready = try {
-            if (!f.exists() || f.length() == 0L) {
-                assets.open("idle.mp4").use { i -> f.outputStream().use { i.copyTo(it) } }
+        blinkAnim?.cancel()
+        if (!showFrameNow("idle.jpg")) return
+        startBreathing()
+        blinkAnim = scope.launch {
+            while (isActive) {
+                delay(Random.nextLong(2500, 5000))
+                if (showFrameNow("blink.jpg")) {
+                    delay(150)
+                    showFrameNow("idle.jpg")
+                }
             }
-            true
-        } catch (e: Exception) { false }
-
-        if (ready) {
-            video.setOnPreparedListener { mp ->
-                mp.isLooping = true
-                mp.setVolume(0f, 0f)
-            }
-            video.setVideoPath(f.absolutePath)
-            video.visibility = View.VISIBLE
-            faceImage.visibility = View.GONE
-            video.start()
-        } else {
-            showFrameNow("idle.jpg") // без ролика — статичный покой
         }
     }
 
-    // holdMs = 0: кадр держится, пока не сменится самим сценарием
-    private fun showImage(name: String, holdMs: Long = 5000) {
-        if (!showFrameNow(name)) return
-        backToIdle?.cancel()
-        if (holdMs > 0) {
-            backToIdle = scope.launch {
-                delay(holdMs)
-                startIdleVideo()
-            }
+    private fun startBreathing() {
+        breathing?.cancel()
+        breathing = ObjectAnimator.ofFloat(faceImage, View.SCALE_X, 1f, 1.02f).apply {
+            duration = 1800
+            repeatCount = ObjectAnimator.INFINITE
+            repeatMode = ObjectAnimator.REVERSE
+            start()
+        }
+        ObjectAnimator.ofFloat(faceImage, View.SCALE_Y, 1f, 1.02f).apply {
+            duration = 1800
+            repeatCount = ObjectAnimator.INFINITE
+            repeatMode = ObjectAnimator.REVERSE
+            start()
         }
     }
 
     private fun showFrameNow(name: String): Boolean = try {
         val bmp = assets.open(name).use { BitmapFactory.decodeStream(it) }
-        video.visibility = View.GONE
-        faceImage.visibility = View.VISIBLE
         faceImage.setImageBitmap(bmp)
+        faceImage.visibility = View.VISIBLE
         true
     } catch (e: Exception) { false }
 
     private fun startTalkAnim() {
         talkAnim?.cancel()
+        breathing?.cancel()
         talkAnim = scope.launch {
             val frames = listOf("mouth_half.jpg", "mouth_open.jpg", "mouth_half.jpg")
             var i = 0
@@ -160,12 +155,6 @@ class MainActivity : AppCompatActivity() {
                 i++
             }
         }
-    }
-
-    private fun goIdle() {
-        talkAnim?.cancel()
-        status.text = "Спокойна и жду вопроса"
-        startIdleVideo()
     }
 
     override fun onDestroy() {

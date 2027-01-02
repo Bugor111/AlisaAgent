@@ -59,29 +59,24 @@ class MainActivity : AppCompatActivity() {
     )
 
     // Разрешение на микрофон: после ответа системы запускаем слушание
+        // Разрешение на микрофон: если система молча отказывает — ведём в настройки
     private val micPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) startVoiceInput()
-            else status.text = "Без микрофона не услышу — дай разрешение в настройках"
-        }
-
-    // Результат распознавания: первый вариант считаем услышанным
-    private val voiceLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == RESULT_OK) {
-                val heard = result.data
-                    ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                    ?.firstOrNull()
-                if (!heard.isNullOrBlank()) {
-                    input.setText(heard)
-                    addLine("Ты (голос)", heard)
-                    demoAnswer(heard)
-                } else {
-                    status.text = "Не расслышала. Попробуй ещё раз"
+            if (granted) {
+                startVoiceInput()
+            } else if (shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+                status.text = "Без микрофона не услышу — нажми микрофон ещё раз"
+            } else {
+                status.text = "Открываю настройки — включи микрофон и вернись"
+                try {
+                    startActivity(Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName")))
+                } catch (e: Exception) {
+                    status.text = "Настройки → Приложения → Алиса → Разрешения → Микрофон"
                 }
             }
         }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
